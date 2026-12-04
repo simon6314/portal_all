@@ -60,6 +60,8 @@
   .warn-text { color: var(--accent-2); font-size: 0.82rem; margin-top: 8px; }
   .fare-in { width: 100%; }
   input[type="number"] { width: 100%; }
+  .sync-bar { font-size: 0.8rem; color: var(--sub); margin: -6px 0 12px; }
+  .sync-bar button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -68,6 +70,7 @@
     <h1>Tpass 狀態</h1>
     <a href="index.html">← 火車時刻</a>
   </header>
+  <div id="syncBar" class="sync-bar">☁️ 準備同步…</div>
 
   <section class="card" aria-labelledby="h-valid">
     <h2 id="h-valid">目前這一期</h2>
@@ -163,6 +166,11 @@
   const KEY_ROUTES = 'train_routes_v1';
   const KEY_STATIONS = 'train_stations_v1';
   const KEY_FARES = 'tpass_fares_v1';
+  // 同步到「個人帳本」的 Google 試算表（分頁 Tpass搭乘、Tpass期數）
+  // 密碼和個人帳本網站共用（同一個網域，登入過個人帳本就不用再輸入）
+  const LEDGER_API = 'https://script.google.com/macros/s/AKfycbylWxx8suN9zH5rOWbNbb5_z-4iTQT8P9Aowb_f3mldaQFwbHc78gArrcXswhAOLKP1/exec';
+  const LEDGER_TOKEN_KEY = 'personal_ledger_token';
+  const KEY_SYNC = 'tpass_sync_v1';   // { updatedAt: 雲端版本時間, dirty: 本機有還沒上傳的修改 }
   const FARE_TTL_MS = 30 * 24 * 3600 * 1000;
   // 有逾時限制的 JSON 請求，避免慢的時候整個頁面卡住
   async function fetchJson(url, ms = 6000) {
@@ -209,8 +217,111 @@
       sortPeriods();
     } catch (e) { /* 無法讀取時用空資料 */ }
   }
-  function saveData() {
+  function saveLocal() {
     try { localStorage.setItem(KEY_TPASS, JSON.stringify(data)); } catch (e) { /* ignore */ }
+  }
+  // 使用者的修改：存本機，標記為待上傳，稍後同步到個人帳本
+  function saveData() {
+    saveLocal();
+    const m = readSync(); m.dirty = true; writeSync(m);
+    schedulePush();
+  }
+
+  // ---------- 同步到個人帳本 ----------
+  function readSync() { try { return JSON.parse(localStorage.getItem(KEY_SYNC)) || { updatedAt: 0, dirty: false }; } catch (e) { return { updatedAt: 0, dirty: false }; } }
+  function writeSync(m) { try { localStorage.setItem(KEY_SYNC, JSON.stringify(m)); } catch (e) { /* ignore */ } }
+  function ledgerToken() { try { return localStorage.getItem(LEDGER_TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function setSyncBar(html) { const el = $('syncBar'); if (el) el.innerHTML = html; }
+  function askToken() {
+    const t = prompt('輸入「我的帳本」的密碼（和個人帳本網站相同）');
+    if (!t) return;
+    try { localStorage.setItem(LEDGER_TOKEN_KEY, t.trim()); } catch (e) { /* ignore */ }
+    pullAndSync();
+  }
+  function showNeedToken(msg) {
+    setSyncBar(`⚠️ ${msg}，紀錄目前只存在這台裝置。<button type="button" id="syncLogin">輸入個人帳本密碼</button>`);
+    const b = $('syncLogin'); if (b) b.addEventListener('click', askToken);
+  }
+  function timeStr(ts) { return new Date(ts).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }); }
+  async function ledgerGet(params) {
+    const qs = new URLSearchParams({ ...params, token: ledgerToken() });
+    const res = await fetch(`${LEDGER_API}?${qs}`);
+    return res.json();
+  }
+  async function ledgerPost(body) {
+    const res = await fetch(LEDGER_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...body, token: ledgerToken() })
+    });
+    return res.json();
+  }
+  let pushTimer = null, pushing = false;
+  function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(pushNow, 800); }
+  async function pushNow() {
+    if (!ledgerToken()) { showNeedToken('還沒連結個人帳本'); return; }
+    if (pushing) { schedulePush(); return; }
+    pushing = true;
+    setSyncBar('☁️ 同步中…');
+    try {
+      const names = {};
+      stations.forEach(s => { names[s.id] = s.name; });
+      const d = await ledgerPost({ action: 'saveTpass', data: { ...data, names } });
+      if (d.error === 'unauthorized') { showNeedToken('個人帳本密碼不正確'); return; }
+      if (d.error) throw new Error(d.error === 'bad action' ? '個人帳本的 Apps Script 需要部署新版本' : d.error);
+      writeSync({ updatedAt: d.updatedAt, dirty: false });
+      setSyncBar(`☁️ 已同步到個人帳本 · ${timeStr(d.updatedAt)}`);
+    } catch (e) {
+      setSyncBar(`⚠️ 同步失敗（${esc(e.message || '網路問題')}），修改已存在這台裝置，下次開啟會再同步`);
+    } finally { pushing = false; }
+  }
+  // 依編號合併（兩台裝置都有改動時，把兩邊的紀錄合起來，不會遺失）
+  function mergeById(a, b) {
+    const map = new Map();
+    (a || []).forEach(x => map.set(x.id, x));
+    (b || []).forEach(x => { if (!map.has(x.id)) map.set(x.id, x); });
+    return [...map.values()];
+  }
+  async function pullAndSync() {
+    if (!ledgerToken()) { showNeedToken('還沒連結個人帳本'); return; }
+    setSyncBar('☁️ 讀取個人帳本…');
+    let remote;
+    try {
+      remote = await ledgerGet({ action: 'getTpass' });
+    } catch (e) {
+      setSyncBar('⚠️ 連不到個人帳本，先顯示這台裝置的紀錄'); return;
+    }
+    if (remote.error === 'unauthorized') { showNeedToken('個人帳本密碼不正確'); return; }
+    if (remote.error) { setSyncBar(`⚠️ ${remote.error === 'bad action' ? '個人帳本的 Apps Script 需要部署新版本' : esc(remote.error)}`); return; }
+    const m = readSync();
+    const rd = remote.data || { trips: [], periods: [] };
+    const remoteEmpty = !remote.updatedAt && !(rd.trips || []).length && !(rd.periods || []).length;
+    const localHas = data.trips.length || data.periods.length;
+    if (remoteEmpty) {
+      if (localHas) { await pushNow(); } else setSyncBar('☁️ 已連結個人帳本');
+      return;
+    }
+    if (m.dirty) {
+      if (remote.updatedAt > m.updatedAt) {
+        // 這台有沒上傳的修改，雲端也被別台改過：兩邊合併
+        data.trips = mergeById(data.trips, rd.trips);
+        data.periods = mergeById(data.periods, rd.periods);
+        sortPeriods(); saveLocal(); renderAll();
+      }
+      await pushNow();
+      return;
+    }
+    if (remote.updatedAt !== m.updatedAt) {
+      // 雲端比較新：以雲端為準
+      data.trips = rd.trips || [];
+      data.periods = rd.periods || [];
+      if (rd.fares && Object.keys(rd.fares).length) data.fares = rd.fares;
+      if (rd.fareType) data.fareType = rd.fareType;
+      sortPeriods(); saveLocal();
+      writeSync({ updatedAt: remote.updatedAt, dirty: false });
+      fillPeriodForm(); renderAll();
+    }
+    setSyncBar(`☁️ 已同步到個人帳本 · ${timeStr(remote.updatedAt)}`);
   }
   function sortPeriods() {
     data.periods.sort((a, b) => a.start.localeCompare(b.start));
@@ -417,7 +528,7 @@
       data.fareType = t;
       data.fares['1250-1180'] = fareFor('1250-1180', t);
       data.fares['1180-1250'] = fareFor('1180-1250', t);
-      saveData();
+      saveLocal();
     }
   }
   function renderFare() {
@@ -671,6 +782,7 @@
     fillRouteSelect();
     renderAll();                       // 先把本機資料畫出來
     renderApplicable();
+    pullAndSync();                     // 背景跟個人帳本同步
     // 背景更新票價與車站（同時進行，互不等待）
     const [, stationRes] = await Promise.allSettled([loadFares(), loadStations()]);
     buildFareOptions();
