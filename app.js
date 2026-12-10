@@ -73,6 +73,10 @@ document.addEventListener("DOMContentLoaded", () => {
     console.error("Failed to parse unlocked apps:", e);
     unlockedApps = new Set();
   }
+  // 新加入的私人頁面：同一組密碼的頁面已解鎖過，就自動一起解鎖，不用再輸入一次
+  CONFIG.apps.forEach(a => {
+    if (!a.isPublic && !unlockedApps.has(a.id) && CONFIG.apps.some(b => b.keywordHash === a.keywordHash && unlockedApps.has(b.id))) unlockedApps.add(a.id);
+  });
 
   // DOM Elements - Navigation & Shell
   const body = document.body;
