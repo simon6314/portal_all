@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#fff8ee">
+  <title>字形小達人</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261211a">
+</head>
+<body>
+  <!-- 首頁 -->
+  <section id="home" class="screen">
+    <header class="brand">
+      <div class="logo" aria-hidden="true">✍️</div>
+      <h1>字形小達人</h1>
+      <p>看注音，寫出正確的國字</p>
+    </header>
+
+    <div class="card">
+      <h2>選難度</h2>
+      <div class="levels" id="levels">
+        <button type="button" data-lv="1" class="on"><b>🌱 基礎</b><small id="cnt1"></small></button>
+        <button type="button" data-lv="2"><b>🔥 進階</b><small id="cnt2"></small></button>
+        <button type="button" data-lv="3"><b>👑 挑戰</b><small id="cnt3"></small></button>
+        <button type="button" data-lv="0"><b>🎲 全部</b><small id="cnt0"></small></button>
+      </div>
+      <h2>題數</h2>
+      <div class="seg" id="counts">
+        <button type="button" data-n="5">5 題</button><button type="button" data-n="10" class="on">10 題</button><button type="button" data-n="20">20 題</button>
+      </div>
+      <button type="button" class="big primary" id="startBtn">開始練習</button>
+      <button type="button" class="big ghost" id="wrongBtn">📕 錯題本 <span id="wrongCnt">0</span> 題</button>
+    </div>
+
+    <div class="stats" id="stats"></div>
+    <p class="tip">在格子裡用手指寫字，寫完按「送出」，系統會自動辨識。</p>
+  </section>
+
+  <!-- 作答 -->
+  <section id="quiz" class="screen hidden">
+    <div class="qtop">
+      <button type="button" class="icon" id="quitBtn" aria-label="回首頁">✕</button>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="score"><span id="qNo">1/10</span> · <b id="qScore">0</b> 分</div>
+    </div>
+
+    <div class="word" id="word" aria-live="polite"></div>
+    <div class="streak hidden" id="streak"></div>
+
+    <div class="pad-wrap">
+      <canvas id="pad" aria-label="手寫區"></canvas>
+      <div class="pad-hint" id="padHint">在這裡寫字</div>
+    </div>
+
+    <div class="tools">
+      <button type="button" id="undoBtn">↩︎ 復原</button>
+      <button type="button" id="clearBtn">🧹 清除</button>
+      <button type="button" class="primary" id="sendBtn">送出</button>
+    </div>
+
+    <!-- 結果 -->
+    <div class="result hidden" id="result">
+      <div class="res-card" id="resCard"></div>
+    </div>
+  </section>
+
+  <!-- 結算 -->
+  <section id="done" class="screen hidden">
+    <div class="card done-card" id="doneCard"></div>
+  </section>
+
+  <script src="bank.js?v=20261211a"></script>
+  <script src="app.js?v=20261211a"></script>
+</body>
+</html>
