@@ -115,3 +115,9 @@ h2 { font-size: 15px; color: var(--ink2); }
   .word.len4 .box { width: 46px; height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* 解釋 */
+.explain { text-align: left; background: #fffaf2; border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; display: grid; gap: 6px; font-size: 14px; line-height: 1.6; color: var(--ink2); margin-top: 4px; }
+.explain b { display: inline-block; margin-right: 6px; color: var(--main); font-size: 13px; }
+.res-card { max-height: 88vh; overflow: auto; }
+.res-card .answer { font-size: 54px; }

@@ -90,16 +90,21 @@ function finishQ(correct, got) {
   if (correct) burst();
 }
 
+function explainHtml(q) {
+  const e = (typeof EXPLAIN !== 'undefined' && EXPLAIN[q.word]) || null;
+  if (!e) return '';
+  return `<div class="explain"><p><b>📖 意思</b>${esc(e[0])}</p><p><b>💡 記住</b>${esc(e[1])}</p></div>`;
+}
 function showResult(q, correct, got) {
   const last = game.i === game.list.length - 1;
   const wrongHint = !correct && got && got === q.wrong ? `<p class="hint">「${esc(got)}」是常見錯字，記住是「${esc(q.ch)}」喔！</p>` : '';
   $('resCard').className = 'res-card ' + (correct ? 'ok' : 'bad');
   $('resCard').innerHTML = correct
     ? `<div class="res-big">⭕</div><h3>${['答對了！', '太厲害了！', '完全正確！', '好棒！'][Math.floor(Math.random() * 4)]}</h3>
-       <div class="answer">${esc(q.ch)}</div><p class="sub">${esc(q.word)}</p>
+       <div class="answer">${esc(q.ch)}</div><p class="sub">${esc(q.word)}</p>${explainHtml(q)}
        <div class="res-btns"><button type="button" class="primary" data-act="next">${last ? '看成績' : '下一題 →'}</button></div>`
     : `<div class="res-big">❌</div><h3>${got ? `辨識成「${esc(got)}」` : '再想想看'}</h3>${wrongHint}
-       <p class="sub">正確答案是</p><div class="answer">${esc(q.ch)}</div><p class="sub">${esc(q.word)}</p>
+       <p class="sub">正確答案是</p><div class="answer">${esc(q.ch)}</div><p class="sub">${esc(q.word)}</p>${explainHtml(q)}
        <div class="res-btns">
          <button type="button" data-act="retry">✍️ 照著再寫一次</button>
          <button type="button" class="primary" data-act="next">${last ? '看成績' : '下一題 →'}</button>
@@ -132,7 +137,7 @@ function finish() {
   $('doneCard').innerHTML = `<div class="done-face">${face}</div><h2>${msg}</h2>
     <div class="done-score"><b>${game.score}</b><small>分</small></div>
     <p class="sub">答對 ${right} / ${n} 題</p>
-    ${game.wrongs.length ? `<h3>要再加油的字</h3><div class="wrong-list">${game.wrongs.map(q => `<span><b>${esc(q.ch)}</b><small>${esc(q.word)}</small></span>`).join('')}</div>` : ''}
+    ${game.wrongs.length ? `<h3>要再加油的字</h3><div class="wrong-list">${game.wrongs.map(q => `<span title="${esc((EXPLAIN[q.word] || [''])[1])}"><b>${esc(q.ch)}</b><small>${esc(q.word)}</small></span>`).join('')}</div>` : ''}
     <div class="res-btns col">
       ${game.wrongs.length ? '<button type="button" class="primary big" id="againWrong">✍️ 再練這幾題</button>' : ''}
       <button type="button" class="big ${game.wrongs.length ? 'ghost' : 'primary'}" id="toHome">回首頁</button>
@@ -229,7 +234,7 @@ function selfCheck(q) {
   $('word').innerHTML = wordHtml(q, true, 'ghost');
   $('resCard').className = 'res-card';
   $('resCard').innerHTML = `<div class="res-big">🤔</div><h3>現在連不上辨識服務</h3><p class="sub">自己對對看，正確答案是</p>
-    <div class="answer">${esc(q.ch)}</div><p class="sub">${esc(q.word)}</p>
+    <div class="answer">${esc(q.ch)}</div><p class="sub">${esc(q.word)}</p>${explainHtml(q)}
     <div class="res-btns"><button type="button" data-self="0">寫錯了</button><button type="button" class="primary" data-self="1">我寫對了</button></div>`;
   $('result').classList.remove('hidden');
 }
