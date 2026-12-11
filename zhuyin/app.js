@@ -26,14 +26,18 @@ function zhuyinHtml(zy) {
   return `<span class="zy">${light ? '<i class="light">˙</i>' : ''}<span class="zy-col">${[...body].map(c => `<i>${c}</i>`).join('')}</span>${tone ? `<i class="tone">${tone}</i>` : ''}</span>`;
 }
 function wordHtml(q, reveal, state) {
-  if (mode === 'sound') {
-    return [...q.word].map(c => c === q.ch
-      ? `<span class="tile target sound ${state || ''}"><span class="hl">${esc(c)}</span><span class="zbox">${reveal ? zhuyinHtml(q.zy) : (typed() ? zhuyinHtml(typed()) : '<b class="qm">？</b>')}</span></span>`
-      : `<span class="tile">${esc(c)}</span>`).join('');
-  }
-  return [...q.word].map(c => c === q.ch
-    ? `<span class="tile target ${state || ''}"><span class="box">${reveal ? esc(c) : ''}</span>${zhuyinHtml(q.zy)}</span>`
-    : `<span class="tile">${esc(c)}</span>`).join('');
+  // 疊字（例如「莘莘」「寥寥」）只在最後一個字放注音框，前面的同一個字做「同上」的標示
+  const chars = [...q.word], last = chars.lastIndexOf(q.ch);
+  return chars.map((c, i) => {
+    if (c !== q.ch) return `<span class="tile">${esc(c)}</span>`;
+    if (i !== last) {
+      return mode === 'sound'
+        ? `<span class="tile twin"><span class="hl">${esc(c)}</span></span>`
+        : `<span class="tile twin"><span class="box small ${state || ''}">${reveal ? esc(c) : ''}</span></span>`;
+    }
+    if (mode === 'sound') return `<span class="tile target sound ${state || ''}"><span class="hl">${esc(c)}</span><span class="zbox">${reveal ? zhuyinHtml(q.zy) : (typed() ? zhuyinHtml(typed()) : '<b class="qm">？</b>')}</span></span>`;
+    return `<span class="tile target ${state || ''}"><span class="box">${reveal ? esc(c) : ''}</span>${zhuyinHtml(q.zy)}</span>`;
+  }).join('');
 }
 
 // ── 首頁 ──

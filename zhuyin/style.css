@@ -162,3 +162,11 @@ h2 { font-size: 15px; color: var(--ink2); }
   .word.len4 .tile.sound .hl, .word.len5 .tile.sound .hl { font-size: 38px; }
   .word.len4 .tile:not(.target), .word.len5 .tile:not(.target) { width: 46px; font-size: 38px; }
 }
+
+/* 疊字：前一個同樣的字 */
+.tile.twin { width: auto; display: flex; align-items: center; }
+.tile.twin .hl { color: var(--main); text-decoration: underline wavy #ffb347; text-underline-offset: 8px; text-decoration-thickness: 2px; }
+.box.small { border-color: var(--main2); }
+.box.small.ok { border-style: solid; border-color: var(--ok); background: var(--ok-bg); animation: none; }
+.box.small.bad { border-style: solid; border-color: var(--bad); background: var(--bad-bg); color: var(--bad); animation: none; }
+.box.small.ghost { color: rgba(43,33,24,.22); animation: none; }
