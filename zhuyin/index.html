@@ -7,7 +7,7 @@
   <title>字形小達人</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261211b">
+  <link rel="stylesheet" href="style.css?v=20261211c">
 </head>
 <body>
   <!-- 首頁 -->
@@ -15,8 +15,13 @@
     <header class="brand">
       <div class="logo" aria-hidden="true">✍️</div>
       <h1>字形小達人</h1>
-      <p>看注音，寫出正確的國字</p>
+      <p>國字注音練習：寫國字、寫注音</p>
     </header>
+
+    <div class="modes" id="modes">
+      <button type="button" data-m="hand"><b>✍️ 寫國字</b><small>看注音，手寫國字</small></button>
+      <button type="button" data-m="sound"><b>🔤 寫注音</b><small>看國字，拼出注音</small></button>
+    </div>
 
     <div class="card">
       <h2>選難度</h2>
@@ -35,7 +40,7 @@
     </div>
 
     <div class="stats" id="stats"></div>
-    <p class="tip">在格子裡用手指寫字，寫完按「送出」，系統會自動辨識。</p>
+    <p class="tip" id="modeTip"></p>
   </section>
 
   <!-- 作答 -->
@@ -49,6 +54,7 @@
     <div class="word" id="word" aria-live="polite"></div>
     <div class="streak hidden" id="streak"></div>
 
+    <div id="handArea">
     <div class="pad-wrap">
       <canvas id="pad" aria-label="手寫區"></canvas>
       <div class="pad-hint" id="padHint">在這裡寫字</div>
@@ -58,6 +64,16 @@
       <button type="button" id="undoBtn">↩︎ 復原</button>
       <button type="button" id="clearBtn">🧹 清除</button>
       <button type="button" class="primary" id="sendBtn">送出</button>
+    </div>
+    </div>
+
+    <div id="soundArea" class="hidden">
+      <div class="kbd" id="kbd"></div>
+      <div class="tones" id="tones"></div>
+      <div class="tools">
+        <button type="button" id="zyBack">⌫ 刪除</button>
+        <button type="button" class="primary" id="zySend" disabled>送出</button>
+      </div>
     </div>
 
     <!-- 結果 -->
@@ -73,6 +89,6 @@
 
   <script src="bank.js?v=20261211a"></script>
   <script src="explain.js?v=20261211b"></script>
-  <script src="app.js?v=20261211b"></script>
+  <script src="app.js?v=20261211c"></script>
 </body>
 </html>

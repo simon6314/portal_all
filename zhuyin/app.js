@@ -14,6 +14,8 @@ let level = 1, count = 10;
 let wrongBook = load(WRONG_KEY, {});   // id → { n: 錯幾次, ok: 連續答對 }
 let stats = load(STAT_KEY, { total: 0, right: 0, best: 0 });
 let game = null;
+let mode = load('zhuyin_mode', 'hand');   // hand：看注音寫國字；sound：看國字寫注音
+const wk = q => (mode === 'sound' ? 'zy:' : '') + q.id;
 
 // ── 注音（直排，聲調在右邊）──
 function zhuyinHtml(zy) {
@@ -24,6 +26,11 @@ function zhuyinHtml(zy) {
   return `<span class="zy">${light ? '<i class="light">˙</i>' : ''}<span class="zy-col">${[...body].map(c => `<i>${c}</i>`).join('')}</span>${tone ? `<i class="tone">${tone}</i>` : ''}</span>`;
 }
 function wordHtml(q, reveal, state) {
+  if (mode === 'sound') {
+    return [...q.word].map(c => c === q.ch
+      ? `<span class="tile target sound ${state || ''}"><span class="hl">${esc(c)}</span><span class="zbox">${reveal ? zhuyinHtml(q.zy) : (typed() ? zhuyinHtml(typed()) : '<b class="qm">？</b>')}</span></span>`
+      : `<span class="tile">${esc(c)}</span>`).join('');
+  }
   return [...q.word].map(c => c === q.ch
     ? `<span class="tile target ${state || ''}"><span class="box">${reveal ? esc(c) : ''}</span>${zhuyinHtml(q.zy)}</span>`
     : `<span class="tile">${esc(c)}</span>`).join('');
@@ -32,18 +39,21 @@ function wordHtml(q, reveal, state) {
 // ── 首頁 ──
 function renderHome() {
   [0, 1, 2, 3].forEach(lv => { $('cnt' + lv).textContent = Q.filter(q => !lv || q.lv === lv).length + ' 題'; });
-  $('wrongCnt').textContent = Object.keys(wrongBook).filter(id => Q.some(q => q.id === id)).length;
+  $('wrongCnt').textContent = Q.filter(q => wrongBook[wk(q)]).length;
+  $('modes').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+  $('modeTip').textContent = mode === 'sound' ? '看詞語裡標出來的字，用下方的注音鍵盤拼出讀音和聲調。' : '在格子裡用手指寫字，寫完按「送出」，系統會自動辨識。';
   $('wrongBtn').disabled = $('wrongCnt').textContent === '0';
   const rate = stats.total ? Math.round(stats.right / stats.total * 100) : 0;
   $('stats').innerHTML = `<div><b>${stats.total}</b><small>寫過的字</small></div><div><b>${rate}%</b><small>正確率</small></div><div><b>${stats.best}</b><small>最高連對</small></div>`;
   show('home');
 }
-function show(id) { ['home', 'quiz', 'done'].forEach(s => $(s).classList.toggle('hidden', s !== id)); window.scrollTo(0, 0); if (id === 'quiz') sizePad(); }
+function show(id) { ['home', 'quiz', 'done'].forEach(s => $(s).classList.toggle('hidden', s !== id)); window.scrollTo(0, 0); if (id === 'quiz') { $('handArea').classList.toggle('hidden', mode === 'sound'); $('soundArea').classList.toggle('hidden', mode !== 'sound'); if (mode === 'hand') sizePad(); } }
 
+$('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; save('zhuyin_mode', mode); renderHome(); });
 $('levels').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; level = +b.dataset.lv; $('levels').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
 $('counts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; count = +b.dataset.n; $('counts').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
 $('startBtn').addEventListener('click', () => start(shuffle(Q.filter(q => !level || q.lv === level)).slice(0, count)));
-$('wrongBtn').addEventListener('click', () => start(shuffle(Q.filter(q => wrongBook[q.id])).slice(0, 20), true));
+$('wrongBtn').addEventListener('click', () => start(shuffle(Q.filter(q => wrongBook[wk(q)])).slice(0, 20), true));
 $('quitBtn').addEventListener('click', () => { if (!game || game.i === 0 || confirm('要結束這一回合嗎？')) renderHome(); });
 
 // ── 作答 ──
@@ -62,7 +72,7 @@ function nextQ() {
   $('word').className = 'word len' + [...q.word].length;
   $('word').innerHTML = wordHtml(q);
   $('result').classList.add('hidden');
-  clearPad();
+  clearPad(); clearKeys();
 }
 
 function finishQ(correct, got) {
@@ -73,11 +83,11 @@ function finishQ(correct, got) {
     stats.right++;
     if (first) { game.score += game.streak >= 2 ? 15 : 10; game.streak++; } else game.streak = 0;
     stats.best = Math.max(stats.best, game.streak);
-    const w = wrongBook[q.id];
-    if (w) { w.ok = (w.ok || 0) + 1; if (w.ok >= 2) delete wrongBook[q.id]; }
+    const w = wrongBook[wk(q)];
+    if (w) { w.ok = (w.ok || 0) + 1; if (w.ok >= 2) delete wrongBook[wk(q)]; }
   } else {
     game.streak = 0;
-    wrongBook[q.id] = { n: ((wrongBook[q.id] || {}).n || 0) + 1, ok: 0 };
+    wrongBook[wk(q)] = { n: ((wrongBook[wk(q)] || {}).n || 0) + 1, ok: 0 };
     if (!game.wrongs.includes(q)) game.wrongs.push(q);
   }
   save(WRONG_KEY, wrongBook); save(STAT_KEY, stats);
@@ -90,6 +100,12 @@ function finishQ(correct, got) {
   if (correct) burst();
 }
 
+const stripTone = z => z.replace(/[ˊˇˋ˙]/g, '');
+function answerHtml(q) {
+  return mode === 'sound'
+    ? `<div class="answer sound"><span>${esc(q.ch)}</span>${zhuyinHtml(q.zy)}</div>`
+    : `<div class="answer">${esc(q.ch)}</div>`;
+}
 function explainHtml(q) {
   const e = (typeof EXPLAIN !== 'undefined' && EXPLAIN[q.word]) || null;
   if (!e) return '';
@@ -97,30 +113,31 @@ function explainHtml(q) {
 }
 function showResult(q, correct, got) {
   const last = game.i === game.list.length - 1;
-  const wrongHint = !correct && got && got === q.wrong ? `<p class="hint">「${esc(got)}」是常見錯字，記住是「${esc(q.ch)}」喔！</p>` : '';
+  const toneOnly = mode === 'sound' && !correct && got && stripTone(got) === stripTone(q.zy);
+  const wrongHint = toneOnly ? '<p class="hint">只差聲調！再注意一下是第幾聲。</p>' : mode === 'hand' && !correct && got && got === q.wrong ? `<p class="hint">「${esc(got)}」是常見錯字，記住是「${esc(q.ch)}」喔！</p>` : '';
   $('resCard').className = 'res-card ' + (correct ? 'ok' : 'bad');
   $('resCard').innerHTML = correct
     ? `<div class="res-big">⭕</div><h3>${['答對了！', '太厲害了！', '完全正確！', '好棒！'][Math.floor(Math.random() * 4)]}</h3>
-       <div class="answer">${esc(q.ch)}</div><p class="sub">${esc(q.word)}</p>${explainHtml(q)}
+       ${answerHtml(q)}<p class="sub">${esc(q.word)}</p>${explainHtml(q)}
        <div class="res-btns"><button type="button" class="primary" data-act="next">${last ? '看成績' : '下一題 →'}</button></div>`
-    : `<div class="res-big">❌</div><h3>${got ? `辨識成「${esc(got)}」` : '再想想看'}</h3>${wrongHint}
-       <p class="sub">正確答案是</p><div class="answer">${esc(q.ch)}</div><p class="sub">${esc(q.word)}</p>${explainHtml(q)}
+    : `<div class="res-big">❌</div><h3>${!got ? '再想想看' : mode === 'sound' ? `你拼的是 ${esc(got)}` : `辨識成「${esc(got)}」`}</h3>${wrongHint}
+       <p class="sub">正確答案是</p>${answerHtml(q)}<p class="sub">${esc(q.word)}</p>${explainHtml(q)}
        <div class="res-btns">
-         <button type="button" data-act="retry">✍️ 照著再寫一次</button>
+         <button type="button" data-act="retry">✍️ 照著再${mode === 'sound' ? '拼' : '寫'}一次</button>
          <button type="button" class="primary" data-act="next">${last ? '看成績' : '下一題 →'}</button>
        </div>
-       ${got ? '<button type="button" class="linkish" data-act="override">我明明寫對了，是辨識錯誤</button>' : ''}`;
+       ${got && mode === 'hand' ? '<button type="button" class="linkish" data-act="override">我明明寫對了，是辨識錯誤</button>' : ''}`;
   $('result').classList.remove('hidden');
 }
 $('result').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
   if (act === 'next') { game.i++; if (game.i >= game.list.length) return finish(); nextQ(); }
-  if (act === 'retry') { game.tries++; $('result').classList.add('hidden'); clearPad(); $('word').innerHTML = wordHtml(game.list[game.i], true, 'ghost'); }
+  if (act === 'retry') { game.tries++; $('result').classList.add('hidden'); clearPad(); clearKeys(); $('word').innerHTML = wordHtml(game.list[game.i], true, 'ghost'); }
   if (act === 'override') {
     // 辨識錯誤：把剛才的錯誤記錄改回答對
     const q = game.list[game.i];
-    stats.right++; delete wrongBook[q.id]; game.wrongs = game.wrongs.filter(x => x !== q);
+    stats.right++; delete wrongBook[wk(q)]; game.wrongs = game.wrongs.filter(x => x !== q);
     if (game.tries === 0) { game.score += 10; game.streak++; }
     save(WRONG_KEY, wrongBook); save(STAT_KEY, stats);
     $('qScore').textContent = game.score;
@@ -137,7 +154,7 @@ function finish() {
   $('doneCard').innerHTML = `<div class="done-face">${face}</div><h2>${msg}</h2>
     <div class="done-score"><b>${game.score}</b><small>分</small></div>
     <p class="sub">答對 ${right} / ${n} 題</p>
-    ${game.wrongs.length ? `<h3>要再加油的字</h3><div class="wrong-list">${game.wrongs.map(q => `<span title="${esc((EXPLAIN[q.word] || [''])[1])}"><b>${esc(q.ch)}</b><small>${esc(q.word)}</small></span>`).join('')}</div>` : ''}
+    ${game.wrongs.length ? `<h3>要再加油的字</h3><div class="wrong-list">${game.wrongs.map(q => `<span><b>${esc(q.ch)}</b>${mode === 'sound' ? `<em>${esc(q.zy)}</em>` : ''}<small>${esc(q.word)}</small></span>`).join('')}</div>` : ''}
     <div class="res-btns col">
       ${game.wrongs.length ? '<button type="button" class="primary big" id="againWrong">✍️ 再練這幾題</button>' : ''}
       <button type="button" class="big ${game.wrongs.length ? 'ghost' : 'primary'}" id="toHome">回首頁</button>
@@ -262,5 +279,66 @@ function burst() {
     document.body.appendChild(s); setTimeout(() => s.remove(), 1300);
   }
 }
+
+// ── 注音鍵盤（看國字寫注音）──
+const KEY_ROWS = [
+  ['ㄅ', 'ㄆ', 'ㄇ', 'ㄈ', 'ㄉ', 'ㄊ', 'ㄋ', 'ㄌ'],
+  ['ㄍ', 'ㄎ', 'ㄏ', 'ㄐ', 'ㄑ', 'ㄒ', 'ㄓ', 'ㄔ'],
+  ['ㄕ', 'ㄖ', 'ㄗ', 'ㄘ', 'ㄙ', 'ㄧ', 'ㄨ', 'ㄩ'],
+  ['ㄚ', 'ㄛ', 'ㄜ', 'ㄝ', 'ㄞ', 'ㄟ', 'ㄠ', 'ㄡ'],
+  ['ㄢ', 'ㄣ', 'ㄤ', 'ㄥ', 'ㄦ'],
+];
+const INITIALS = 'ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙ', MEDIALS = 'ㄧㄨㄩ';
+const TONES = [['', '一聲'], ['ˊ', '二聲 ˊ'], ['ˇ', '三聲 ˇ'], ['ˋ', '四聲 ˋ'], ['˙', '輕聲 ˙']];
+// 像注音輸入法一樣分成：聲母、介音、韻母、聲調，按同一類會取代
+let keys = { ini: '', med: '', fin: '', tone: null };
+function typed() {
+  const body = keys.ini + keys.med + keys.fin;
+  if (!body) return '';
+  if (keys.tone === '˙') return '˙' + body;
+  return body + (keys.tone || '');
+}
+function clearKeys() { keys = { ini: '', med: '', fin: '', tone: null }; refreshKeys(); }
+function refreshKeys() {
+  if (mode !== 'sound' || !game) return;
+  const q = game.list[game.i];
+  if ($('result').classList.contains('hidden')) {
+    const z = $('word').querySelector('.zbox');
+    if (z) {
+      // 「照著再拼一次」時，還沒按鍵前淡淡顯示答案
+      const t = z.parentElement;
+      t.classList.toggle('ghost', !typed() && game.tries > 0);
+      z.innerHTML = typed() ? zhuyinHtml(typed()) : game.tries > 0 ? zhuyinHtml(q.zy) : '<b class="qm">？</b>';
+    }
+  }
+  $('kbd').querySelectorAll('[data-k]').forEach(b => {
+    const k = b.dataset.k;
+    b.classList.toggle('on', k === keys.ini || k === keys.med || k === keys.fin);
+  });
+  $('tones').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', keys.tone === b.dataset.t));
+  $('zySend').disabled = !(keys.ini + keys.med + keys.fin) || keys.tone === null;
+}
+function buildKeyboard() {
+  $('kbd').innerHTML = KEY_ROWS.map(r => `<div class="krow">${r.map(k => `<button type="button" class="key${INITIALS.includes(k) ? ' ini' : MEDIALS.includes(k) ? ' med' : ' fin'}" data-k="${k}">${k}</button>`).join('')}</div>`).join('');
+  $('tones').innerHTML = TONES.map(([t, label]) => `<button type="button" class="tone-key" data-t="${t}">${label}</button>`).join('');
+}
+$('kbd').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  const k = b.dataset.k;
+  const slot = INITIALS.includes(k) ? 'ini' : MEDIALS.includes(k) ? 'med' : 'fin';
+  keys[slot] = keys[slot] === k ? '' : k;   // 再按一次同一個鍵就取消
+  refreshKeys();
+});
+$('tones').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; keys.tone = keys.tone === b.dataset.t ? null : b.dataset.t; refreshKeys(); });
+$('zyBack').addEventListener('click', () => {
+  if (keys.tone !== null) keys.tone = null; else if (keys.fin) keys.fin = ''; else if (keys.med) keys.med = ''; else keys.ini = '';
+  refreshKeys();
+});
+$('zySend').addEventListener('click', () => {
+  const q = game.list[game.i], got = typed();
+  if (!got) return;
+  finishQ(got === q.zy, got);
+});
+buildKeyboard();
 
 renderHome();

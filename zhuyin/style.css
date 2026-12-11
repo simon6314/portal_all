@@ -121,3 +121,36 @@ h2 { font-size: 15px; color: var(--ink2); }
 .explain b { display: inline-block; margin-right: 6px; color: var(--main); font-size: 13px; }
 .res-card { max-height: 88vh; overflow: auto; }
 .res-card .answer { font-size: 54px; }
+
+/* 模式切換 */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.modes button { display: grid; gap: 2px; padding: 12px 8px; border-radius: 18px; }
+.modes small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.modes button.on { background: linear-gradient(135deg, var(--main), var(--main2)); border-color: transparent; color: #fff; box-shadow: 0 6px 0 -1px #e0602d; }
+.modes button.on small { color: #fff3e6; }
+
+/* 寫注音題 */
+.tile.sound { display: flex; align-items: center; gap: 4px; width: auto; }
+.tile.sound .hl { color: var(--main); text-decoration: underline wavy #ffb347; text-underline-offset: 8px; text-decoration-thickness: 2px; }
+.zbox { min-width: 46px; min-height: 66px; border: 2.5px dashed var(--main); border-radius: 10px; display: grid; place-items: center; padding: 3px 6px 3px 4px; background: #fff; }
+.zbox .zy { color: var(--ink); padding-right: 12px; }
+.zbox .zy-col { font-size: 17px; }
+.zbox .qm { color: var(--main2); font-size: 22px; }
+.tile.sound.ok .zbox { border-style: solid; border-color: var(--ok); background: var(--ok-bg); }
+.tile.sound.ok .zbox .zy { color: var(--ok); }
+.tile.sound.bad .zbox { border-style: solid; border-color: var(--bad); background: var(--bad-bg); animation: shake .4s; }
+.tile.sound.ghost .zbox .zy { opacity: .3; }
+.kbd { display: grid; gap: 6px; margin: 16px auto 8px; max-width: 400px; }
+.krow { display: flex; justify-content: center; gap: 5px; }
+.key { flex: 0 0 calc((100% - 35px) / 8); padding: 9px 0; font-size: 19px; border-radius: 10px; color: var(--ink); box-shadow: 0 3px 0 -1px var(--line); }
+.key.med { background: #f3f9ff; } .key.fin { background: #fffaf0; }
+.key.on { background: var(--main); color: #fff; border-color: var(--main); box-shadow: none; }
+.tones { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; max-width: 400px; margin: 0 auto 10px; }
+.tone-key { padding: 9px 0; font-size: 13px; border-radius: 10px; }
+.tone-key.on { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+#soundArea .tools { grid-template-columns: 1fr 1.6fr; max-width: 400px; }
+.answer.sound { display: flex; justify-content: center; align-items: center; gap: 8px; }
+.answer.sound .zy { color: var(--main); padding-right: 14px; }
+.answer.sound .zy-col { font-size: 22px; }
+.answer.sound .zy .tone { font-size: 22px; }
+.wrong-list em { font-style: normal; color: var(--main); font-size: 13px; font-weight: 700; }
