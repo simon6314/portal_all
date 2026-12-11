@@ -154,3 +154,11 @@ h2 { font-size: 15px; color: var(--ink2); }
 .answer.sound .zy-col { font-size: 22px; }
 .answer.sound .zy .tone { font-size: 22px; }
 .wrong-list em { font-style: normal; color: var(--main); font-size: 13px; font-weight: 700; }
+
+/* 修正：四字詞時目標字被固定寬度擠到，注音框會蓋到下一個字 */
+.word .tile.target { width: auto; flex: none; }
+.word { flex-wrap: nowrap; }
+@media (max-width: 400px) {
+  .word.len4 .tile.sound .hl, .word.len5 .tile.sound .hl { font-size: 38px; }
+  .word.len4 .tile:not(.target), .word.len5 .tile:not(.target) { width: 46px; font-size: 38px; }
+}
