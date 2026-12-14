@@ -42,7 +42,7 @@ const CONFIG = {
       title: "伴侶心情",
       url: "https://simon6314.github.io/mind_analysis/",
       isPublic: false,
-      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f", // SHA-256 hash of fox260801
+      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f",
       description: "心靈特質與情緒分析系統",
       icon: "🧠"
     },
@@ -51,7 +51,7 @@ const CONFIG = {
       title: "美食地圖",
       url: "https://simon6314.github.io/food_map/?v=2",
       isPublic: false,
-      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f", // SHA-256 hash of fox260801
+      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f",
       description: "個人美食足跡與推薦餐廳地圖",
       icon: "🍔"
     },
@@ -60,7 +60,7 @@ const CONFIG = {
       title: "共同帳戶",
       url: "https://simon6314.github.io/share-expense/index.html?v=20260917_1142",
       isPublic: false,
-      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f", // SHA-256 hash of fox260801
+      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f",
       description: "多人分攤帳目與記帳管理工具",
       icon: "💰"
     },
@@ -69,7 +69,7 @@ const CONFIG = {
       title: "我的帳本",
       url: "https://simon6314.github.io/personal-ledger/",
       isPublic: false,
-      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f", // SHA-256 hash of fox260801
+      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f",
       description: "個人收支、轉帳與多帳戶記帳",
       icon: "📒"
     },
@@ -78,7 +78,7 @@ const CONFIG = {
       title: "帳單管理",
       url: "https://simon6314.github.io/bill_notify/",
       isPublic: false,
-      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f", // SHA-256 hash of fox260801
+      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f",
       description: "信用卡與定期繳費管理，每月確認是否已繳納",
       icon: "🧾"
     },
@@ -87,7 +87,7 @@ const CONFIG = {
       title: "共同行事曆",
       url: "https://simon6314.github.io/share_calender/",
       isPublic: false,
-      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f", // SHA-256 hash of fox260801
+      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f",
       description: "精靈與小狐狸的共同行程、紀念日倒數與 LINE 提醒",
       icon: "🗓️"
     },
@@ -96,7 +96,7 @@ const CONFIG = {
       title: "蜜月行程",
       url: "https://simon6314.github.io/canada_honeymoon/index.html",
       isPublic: false,
-      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f", // SHA-256 hash of fox260801
+      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f",
       description: "加拿大蜜月行前規劃與精彩行程紀錄",
       icon: "🍁"
     },
@@ -105,7 +105,7 @@ const CONFIG = {
       title: "評語生成器",
       url: "https://simon6314.github.io/teacher_words/index.html",
       isPublic: false,
-      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f", // SHA-256 hash of fox260801
+      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f",
       description: "導師期末評語 AI 生成器，支援一鍵點選常用標籤與同步寫回 Google 試算表。",
       icon: "✍️"
     },
@@ -114,7 +114,7 @@ const CONFIG = {
       title: "體態與運動激勵",
       url: "https://simon6314.github.io/exercis_encourage/index.html",
       isPublic: false,
-      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f", // SHA-256 hash of fox260801
+      keywordHash: "f3d4193460774b1d0363025983f0f95bf2aee33f400de6e2569f4100c325869f",
       description: "結合 AI 估算、科學體態預測、Google Sheets 同步與動態激勵機制的健身看板。",
       icon: "⚡"
     }
